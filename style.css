@@ -2,7 +2,7 @@ div {
     border: 2px solid black;
 }
 
-.container {
+#container {
     width: 600px;
     height: 600px;
     display: grid;

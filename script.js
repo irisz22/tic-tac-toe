@@ -24,6 +24,8 @@ function Gameboard() {
         }
     }
 
+    const getBoard = () => board;
+
     const playMove = (xcoor, ycoor, player) => {
         const cellBool = board[xcoor][ycoor].getValue() === "";
         if (cellBool) {
@@ -79,14 +81,14 @@ function Gameboard() {
         
     }
 
-    return { playMove, printBoard, checkWinning };
+    return { getBoard, playMove, printBoard, checkWinning };
 }
 
-// Game IIFE
-const game = ((
+// Game function and logic
+function Game(
     player1 = "Player One",
     player2 = "Player Two"
-) => {
+) {
     const board = Gameboard();
     // Creating the player object
     const players = [
@@ -134,7 +136,55 @@ const game = ((
 
     };
 
-    printNewRound();
+    return { getActivePlayer, playRound, getBoard : board.getBoard };
+};
 
-    return { playRound };
-})();
+// Display Controls
+function Display() {
+    const game = Game();
+
+    const boardDisplay = document.getElementById("container");
+    const textDisplay = document.querySelector(".text");
+
+    // 'Removes' all content and repopulates board from data from backend
+    const updateScreen = () => {
+        boardDisplay.textContent = "";
+        textDisplay.textContent = "";
+
+        let board = game.getBoard()
+        let player = game.getActivePlayer().name;
+
+        textDisplay.textContent = `Now it is ${player}'s turn...`;
+
+        board.forEach((row, rowindex) => {
+            row.forEach((cell, colindex) => {
+                const cellButton = document.createElement("button");
+
+                cellButton.dataset.row = rowindex;
+                cellButton.dataset.col = colindex;
+                cellButton.textContent = cell.getValue();
+                boardDisplay.appendChild(cellButton);
+
+            });
+        });
+    };
+
+    // Clicked function to play move in DOM
+    function playedMove(e) {
+        console.log(e.target.dataset.row)
+        console.log(e.target.dataset.col);
+
+        let xcoor = e.target.dataset.row;
+        let ycoor = e.target.dataset.col;
+        game.playRound(xcoor, ycoor);
+        
+        updateScreen();
+    };
+
+    boardDisplay.addEventListener("click", playedMove);
+
+    // Initial render
+    updateScreen();
+}
+
+Display();
