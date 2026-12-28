@@ -22,12 +22,12 @@ function Gameboard() {
         for (let j = 0; j < columns; j++) {
             board[i].push(Cell());
         }
-    }
+    };
 
     const getBoard = () => board;
 
     let invalid = false;
-    const isInvalid = () => invalid;
+    const checkInvalid = () => invalid;
 
     const playMove = (xcoor, ycoor, player) => {
         const cellBool = board[xcoor][ycoor].getValue() === "";
@@ -39,7 +39,7 @@ function Gameboard() {
             invalid = true;
             return;
         }
-    }
+    };
 
     const printBoard = () => {
         const boardWithCellValues = board.map((row) =>
@@ -57,7 +57,6 @@ function Gameboard() {
         let rdiag = 0;
 
         for (let i = 0; i < 3; i++) {
-            // Check rows
             if (board[x][i].getValue() === board[x][y].getValue()) {
                 row++;
             }
@@ -75,25 +74,40 @@ function Gameboard() {
             }
         }
 
-
         if (row === 3 || col === 3 || diag === 3 || rdiag === 3) {
             console.log(`${winner} has won!`);
             return true;
         } else {
             return false;
         }
-        
-    }
+    };
 
-    return { getBoard, playMove, printBoard, checkWinning, isInvalid };
-}
+    const resetBoard = () => {
+        board.forEach((row) => {
+            row.forEach((cell) => {
+                cell.setValue("");
+            });
+        });
+    };
+
+    // Check for ties
+    const checkTies = () => {board.every((row) => 
+        row.every((cell) => cell.getValue() !== "")
+    )};
+
+    return { getBoard, playMove, printBoard, checkWinning, checkInvalid, resetBoard, checkTies };
+};
 
 // Game function and logic
 function Game(
     player1 = "Player One",
-    player2 = "Player Two"
-) {
+    player2 = "Player Two") {
+    
     const board = Gameboard();
+    
+    const setPlayerOne = (player1) => player1;
+    const setPlayerTwo = (player2) => player2;
+
     // Creating the player object
     const players = [
         {
@@ -107,7 +121,6 @@ function Game(
     ];
 
     let activePlayer = players[0];
-
     const getActivePlayer = () => activePlayer;
     
     const switchPlayerTurn = () => {
@@ -118,6 +131,9 @@ function Game(
         }
     };
 
+    const resetPlayer = () => activePlayer = players[0];
+
+    // Print board in console
     const printNewRound = () => {
         board.printBoard();
         console.log(`It's now ${getActivePlayer().name}'s turn!`);
@@ -132,7 +148,7 @@ function Game(
         );
 
         board.playMove(xcoor, ycoor, getActivePlayer().symbol);
-        console.log(board.isInvalid());
+        console.log(`Move is ${board.isInvalid()}`);
 
         if (board.checkWinning(xcoor, ycoor, getActivePlayer().name)) {
             board.printBoard();
@@ -145,9 +161,8 @@ function Game(
 
     };
 
-    // Write reset function here tbh
-
-    return { getActivePlayer, playRound, getBoard : board.getBoard, getWin, isInvalid: board.isInvalid };
+    // Some reference the Gameboard(), once called in display it will be called on the Game()
+    return { playRound, getBoard: board.getBoard, setPlayerOne, setPlayerTwo, getActivePlayer, checkInvalid: board.checkInvalid, checkTies: board.checkTies, getWin, resetPlayer, resetBoard: board.resetBoard };
 };
 
 // Display Controls
@@ -158,6 +173,7 @@ function Display() {
     const textDisplay = document.querySelector(".text");
     const resetButton = document.querySelector(".reset");
 
+    // Gameboard for this game
     let board = game.getBoard();
 
     // 'Removes' all content and repopulates board from data from backend
@@ -167,21 +183,17 @@ function Display() {
 
         let player = game.getActivePlayer().name;
         let win = game.getWin();
-        let invalid = game.isInvalid();
-
-        // Check for ties
-        const boardFull = board.every((row) => 
-            row.every((cell) => cell.getValue() !== "")
-        );
+        let invalid = game.checkInvalid();
+        let ties = game.checkTies();
 
         // Change text based on situation
+        // WHERE TO PUT THIS TEXT IS BETTER, IN THE BUTTON UPDATE OR OUTSIDE!!
         if (win) {
             textDisplay.textContent = `${player} has won the game!`;
         } else if (invalid) {
             textDisplay.textContent = `That was an invalid move! Now it's ${player}'s turn...`;
-        } else {
-            textDisplay.textContent = `It's now ${player}'s turn...`
-        }
+        } 
+        textDisplay.textContent = `It's now ${player}'s turn...`
         
         // Updating board display each time
         board.forEach((row, rowindex) => {
@@ -201,12 +213,15 @@ function Display() {
                 cellButton.textContent = cell.getValue();
                 boardDisplay.appendChild(cellButton);
 
+                // Two game ending conditions & normal execution play
                 if (win) {
+                    textDisplay.textContent = `${player} has won the game!`;
                     return;
-                } else if (boardFull) {
+                } else if (ties) {
                     textDisplay.textContent = "There has been a tie!";
                     return;                    
                 } else {
+                    // executing the move when pressed
                     cellButton.addEventListener("click", playedMove);
                 }
             });
@@ -214,7 +229,7 @@ function Display() {
 
     };
 
-    // Clicked function to play move in DOM
+    // Play move function to update UI
     function playedMove(e) {
         let xcoor = e.target.dataset.row;
         let ycoor = e.target.dataset.col;
@@ -223,18 +238,13 @@ function Display() {
         updateScreen();
     };
 
+    // Reset game function to reset UI and backend
     function resetGame() {
-        board.forEach((row) => {
-            row.forEach((cell) => {
-                cell.setValue("")
-            });
-        });
-
-        player = 
+        game.resetBoard();
+        game.resetPlayer();
 
         updateScreen();
-        
-    }
+    };
 
     resetButton.addEventListener("click", resetGame);
 
@@ -243,3 +253,5 @@ function Display() {
 }
 
 Display();
+
+// Put names and display results!
